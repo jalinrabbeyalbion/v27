@@ -33,6 +33,7 @@ from .utils.autocomplete import AutocompleteManager
 from .utils.formatters import format_price, generate_equivalent_ids
 from .utils.image_generator import create_price_image
 from .utils.translations import T, get_quality_translation, get_quality_choices
+from .types import ServicesDict
 
 from .commands import language, balance, market, regear, cta, multa, setup, docs
 
@@ -106,7 +107,7 @@ def initialize_services(
     balance_service = BalanceService(balance_repo)
     multa_service = MultaService(storage)
     
-    albion_api = AlbionAPI(config.ITEMS_JSON_URL, config.CITIES)
+    albion_api = AlbionAPI(config.ITEMS_JSON_URL, config.CITIES, app_context)
     
     regear_service = RegearService(
         balance_repository=balance_repo,
@@ -365,6 +366,11 @@ async def main():
         return
     
     logger.info("🚀 Starting Albion Online Discord Bot...")
+    logger.info("📊 Optimization features enabled:")
+    logger.info("  ✅ HTTP Session reuse for better performance")
+    logger.info("  ✅ Cache system (5min for prices, 24h for items)")
+    logger.info("  ✅ Rate limiting (300 req/min)")
+    logger.info("  ✅ Debouncing (3s window)")
     
     bot = create_bot()
     storage, balance_repo, multa_repo, role_repo = initialize_storage_and_repositories()
@@ -381,7 +387,12 @@ async def main():
     register_all_commands(bot, services)
     
     logger.info("✅ Bot initialization complete")
-    await bot.start(config.DISCORD_BOT_TOKEN)
+    
+    try:
+        await bot.start(config.DISCORD_BOT_TOKEN)
+    finally:
+        await app_context.cleanup()
+        logger.info("🛑 Bot cleanup complete")
 
 
 if __name__ == "__main__":

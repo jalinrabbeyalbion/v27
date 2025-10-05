@@ -7,6 +7,9 @@ from typing import Optional, Dict, Any
 import aiohttp
 
 from .config import config
+from .utils.cache_manager import CacheManager
+from .utils.rate_limiter import RateLimiter
+from .utils.debouncer import Debouncer
 
 
 class AppContext:
@@ -21,15 +24,24 @@ class AppContext:
         self.role_selection_channel_id: Optional[int] = None
         self.items_data: Optional[Dict[str, Any]] = None
         self.items_autocomplete_cache: Dict[str, Any] = {}
+        
+        self.http_session: Optional[aiohttp.ClientSession] = None
+        self.cache_manager = CacheManager()
+        self.rate_limiter = RateLimiter(max_requests=300, time_window=60)
+        self.debouncer = Debouncer(debounce_time=3)
 
-    async def create_http_session(self) -> aiohttp.ClientSession:
-        """Create a new aiohttp session."""
-        return aiohttp.ClientSession()
+    async def get_http_session(self) -> aiohttp.ClientSession:
+        """Get or create shared HTTP session for optimal performance."""
+        if self.http_session is None or self.http_session.closed:
+            self.http_session = aiohttp.ClientSession()
+        return self.http_session
 
-    def cleanup(self):
+    async def cleanup(self):
         """Cleanup resources."""
         self.executor.shutdown(wait=True)
+        
+        if self.http_session and not self.http_session.closed:
+            await self.http_session.close()
 
 
-# Global context instance
 app_context = AppContext()
