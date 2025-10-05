@@ -1,0 +1,14 @@
+# Albion Online Discord Bot - Production Dependencies
+# Python 3.11+
+
+# Discord API
+discord-py>=2.6.3
+
+# HTTP Client
+aiohttp>=3.12.15
+
+# Image Processing
+pillow>=11.3.0
+
+# Environment Variables
+python-dotenv>=1.1.1
