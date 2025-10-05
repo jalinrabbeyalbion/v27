@@ -1,59 +1,53 @@
 """
-Sistema de debouncing para prevenir spam de comandos repetidos.
-Retorna resultados cacheados quando usuário usa mesmo comando rapidamente.
+Sistema de cooldown para prevenir spam de comandos repetidos.
+Bloqueia execução do mesmo comando pelo usuário por um período.
 """
 
 import time
 import logging
-from typing import Any, Optional, Dict, Tuple
-from collections import defaultdict
+from typing import Dict, Tuple
 
 logger = logging.getLogger(__name__)
 
 
 class Debouncer:
-    """Debouncer para comandos Discord - previne spam e retorna cache."""
+    """Cooldown simples para comandos Discord - previne spam."""
     
-    def __init__(self, debounce_time: int = 3):
+    def __init__(self, cooldown_time: int = 3):
         """
-        Inicializa o debouncer.
+        Inicializa o cooldown.
         
         Args:
-            debounce_time: Tempo em segundos para debounce (padrão: 3s)
+            cooldown_time: Tempo em segundos para cooldown (padrão: 3s)
         """
-        self.debounce_time = debounce_time
-        self.last_calls: Dict[Tuple[int, str], Tuple[float, Any]] = {}
+        self.cooldown_time = cooldown_time
+        self.last_calls: Dict[Tuple[int, str], float] = {}
         
-        logger.info(f"✅ Debouncer initialized: {debounce_time}s window")
+        logger.info(f"✅ Debouncer initialized: {cooldown_time}s cooldown")
     
-    def check_and_update(self, user_id: int, command: str, result: Optional[Any] = None) -> Tuple[bool, Optional[Any]]:
+    def can_execute(self, user_id: int, command: str) -> bool:
         """
-        Verifica se comando deve ser executado ou retornar cache.
+        Verifica se comando pode ser executado (cooldown passou).
         
         Args:
             user_id: ID do usuário Discord
             command: Nome do comando + parâmetros (para criar chave única)
-            result: Resultado a armazenar (se fornecido)
         
         Returns:
-            Tuple[should_execute, cached_result]
-            - should_execute: True se deve executar comando
-            - cached_result: Resultado cacheado (se disponível)
+            True se pode executar, False se em cooldown
         """
         key = (user_id, command)
         now = time.time()
         
         if key in self.last_calls:
-            last_time, last_result = self.last_calls[key]
+            last_time = self.last_calls[key]
             
-            if now - last_time < self.debounce_time:
-                logger.info(f"⚡ Debounced: {command} for user {user_id}")
-                return False, last_result
+            if now - last_time < self.cooldown_time:
+                logger.info(f"⚡ Cooldown active: {command} for user {user_id}")
+                return False
         
-        if result is not None:
-            self.last_calls[key] = (now, result)
-        
-        return True, None
+        self.last_calls[key] = now
+        return True
     
     def clear_user(self, user_id: int) -> None:
         """Remove cache de um usuário específico."""
@@ -75,7 +69,7 @@ class Debouncer:
         """
         now = time.time()
         keys_to_remove = [
-            k for k, (t, _) in self.last_calls.items() 
+            k for k, t in self.last_calls.items() 
             if now - t > max_age
         ]
         
@@ -83,4 +77,4 @@ class Debouncer:
             del self.last_calls[key]
         
         if keys_to_remove:
-            logger.debug(f"🧹 Cleaned {len(keys_to_remove)} old debounce entries")
+            logger.debug(f"🧹 Cleaned {len(keys_to_remove)} old cooldown entries")

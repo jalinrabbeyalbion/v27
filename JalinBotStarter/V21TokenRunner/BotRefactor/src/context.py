@@ -28,7 +28,7 @@ class AppContext:
         self.http_session: Optional[aiohttp.ClientSession] = None
         self.cache_manager = CacheManager()
         self.rate_limiter = RateLimiter(max_requests=300, time_window=60)
-        self.debouncer = Debouncer(debounce_time=3)
+        self.debouncer = Debouncer(cooldown_time=3)
 
     async def get_http_session(self) -> aiohttp.ClientSession:
         """Get or create shared HTTP session for optimal performance."""

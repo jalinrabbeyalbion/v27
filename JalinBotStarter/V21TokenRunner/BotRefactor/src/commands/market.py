@@ -34,6 +34,7 @@ def register_commands(bot: commands.Bot, services: dict) -> None:
                 - create_image_func: Callable - Function to create price image
                 - quality_autocomplete_func: Callable - Quality autocomplete function
                 - current_language: str - Current language code
+                - app_context: AppContext - Application context with debouncer
     """
     albion_api = services["albion_api"]
     translation_func = services["translation_func"]
@@ -44,6 +45,7 @@ def register_commands(bot: commands.Bot, services: dict) -> None:
     create_image_func = services["create_image_func"]
     quality_autocomplete_func = services["quality_autocomplete_func"]
     get_current_language = services["get_current_language"]
+    app_context = services.get("app_context")
     
     @bot.tree.command(
         name="build-price", description="Search Albion Online item build prices with autocomplete"
@@ -63,6 +65,16 @@ def register_commands(bot: commands.Bot, services: dict) -> None:
         """
         try:
             current_language = get_current_language()
+            
+            if app_context:
+                command_key = f"build_price:{itens}:{quality}:{current_language}"
+                if not app_context.debouncer.can_execute(interaction.user.id, command_key):
+                    await interaction.response.send_message(
+                        "⏳ Aguarde alguns segundos antes de executar o mesmo comando novamente.",
+                        ephemeral=True
+                    )
+                    return
+            
             quality_filter = int(quality) if quality else None
             queries = [q.strip() for q in itens.split(",") if q.strip()]
             results = []

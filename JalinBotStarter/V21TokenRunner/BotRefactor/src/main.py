@@ -335,6 +335,7 @@ def register_all_commands(bot: commands.Bot, services: dict):
             'get_quality_translation': lambda qnum: get_quality_translation(qnum, app_context.current_language)
         })(),
         "auto_setup_role_selection": lambda: auto_setup_role_selection(bot, services["role_service"]),
+        "app_context": app_context,
     }
     
     language.register_commands(bot, services_dict)
